@@ -37,6 +37,27 @@ class BrowserHandler(AbletonOSCHandler):
     def init_api(self):
         self.osc_server.add_handler("/live/browser/find_sample", self.find_sample)
         self.osc_server.add_handler("/live/browser/load_sample", self.load_sample)
+        self.osc_server.add_handler("/live/track/insert_device", self.insert_device)
+        self.osc_server.add_handler("/live/device/get/automation_states", self.automation_states)
+
+    def insert_device(self, params: Tuple) -> Tuple:
+        """(track_index, device_name[, device_index]) -> stock device via Track.insert_device (Live 12.3+)."""
+        try:
+            track = self.song.tracks[int(params[0])]
+            index = int(params[2]) if len(params) > 2 else len(track.devices)
+            track.insert_device(str(params[1]), index)
+            return ("ok", index, ", ".join(d.name for d in track.devices))
+        except Exception as e:
+            self.logger.error("AbletonOSC: insert_device failed: %s" % e)
+            return ("error", -1, str(e))
+
+    def automation_states(self, params: Tuple) -> Tuple:
+        """(track_index, device_index) -> automation_state per parameter (0 none, 1 playing, 2 overridden)."""
+        try:
+            dev = self.song.tracks[int(params[0])].devices[int(params[1])]
+            return tuple(int(p.automation_state) for p in dev.parameters)
+        except Exception as e:
+            return ("error", str(e))
 
     # ------------------------------------------------------------------
     # Browser lookup
